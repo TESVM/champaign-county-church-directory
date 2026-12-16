@@ -1,6 +1,6 @@
 # Draft: claim request acknowledgment email (not live)
 
-Status: **draft for review, 2026-12-16. Not wired into the site.**
+Status: **approved by the owner 2026-12-16 and wired into `submitClaim`.** This file keeps the reviewed text.
 
 Today, when someone asks to claim a church, `submitClaim` in
 `lib/services/claims.ts` already sends them a short plain-text note saying a

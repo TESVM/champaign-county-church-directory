@@ -43,6 +43,10 @@ describe("claim → approval → leader editing", () => {
     const claim = await prisma.claimRequest.findUniqueOrThrow({ where: { id: result.id } });
     expect(claim).toMatchObject({ status: "PENDING", emailDomainMatches: true });
     expect(await prisma.outboundEmail.count({ where: { to: "staff@test.invalid" } })).toBe(1);
+    const ack = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "pat@gracetest.org", subject: { contains: "We received your request" } } });
+    expect(ack.body).toContain("Hello Pat Pastor,");
+    expect(ack.body).toContain("get back to you within 1 to 2 business days");
+    expect(ack.body).not.toContain("few business days");
 
     // A second submission updates the same open request instead of duplicating it.
     const again = await submitClaim(

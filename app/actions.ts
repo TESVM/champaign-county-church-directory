@@ -136,7 +136,7 @@ export async function submitClaimAction(_: FormState, formData: FormData) {
     const result = await submitClaim(fields(formData), await clientKey());
     return result.updatedExisting
       ? `Your open request to manage ${result.churchName} was updated and is back in the review queue.`
-      : `Your request to manage ${result.churchName} was received. A reviewer will verify it and email you the result.`;
+      : `Your request to manage ${result.churchName} was received. A reviewer will verify it and email you the result within 1 to 2 business days.`;
   });
 }
 

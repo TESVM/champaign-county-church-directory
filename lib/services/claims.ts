@@ -6,7 +6,8 @@ import { emailMatchesWebsite, normalizeEmail } from "@/lib/security";
 import { audit } from "@/lib/services/audit";
 import { notifyPerson, notifyStaff } from "@/lib/services/email";
 import { rateLimit } from "@/lib/services/rate-limit";
-import { siteUrl } from "@/lib/site";
+import { SITE_NAME, siteUrl } from "@/lib/site";
+import { formatChicago } from "@/lib/time/chicago";
 import { LinkError, normalizePhone } from "@/lib/validation/links";
 
 // ---------------------------------------------------------------------------
@@ -112,9 +113,21 @@ export async function submitClaim(input: Record<string, unknown>, clientKey: str
     email,
     `We received your request to manage ${church.name}`,
     [
-      `Thank you. We received your request to manage the ${church.name} listing.`,
-      "A directory reviewer will verify it, usually within a few business days, and email you the result.",
-      "If we need more information we will email this address."
+      `Hello ${data.contactName},`,
+      "",
+      `Thank you for asking to manage the ${church.name} listing on ${SITE_NAME}. We received your request on ${formatChicago(new Date(), { month: "long", day: "numeric", year: "numeric" })}.`,
+      "",
+      "What happens next:",
+      "",
+      "- A member of our team will review your request and get back to you within 1 to 2 business days.",
+      `- To protect every church's listing, we confirm that you are connected to ${church.name} before giving you access. We may call the church's public phone number or ask you for one more detail.`,
+      "- Once approved, you will get an email with a link to sign in and update your listing: service times, photos, events and community programs.",
+      "",
+      "If you have a question in the meantime, reply to this email.",
+      "",
+      "Grace and peace,",
+      `The ${SITE_NAME} team`,
+      siteUrl()
     ].join("\n")
   );
 

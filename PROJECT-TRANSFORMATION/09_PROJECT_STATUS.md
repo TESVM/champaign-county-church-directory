@@ -165,3 +165,10 @@ Still without service times (9): exceed-church-rantoul, first-baptist-church-urb
 - Checks: typecheck, lint, 123 unit and 83 integration tests (3 new in `tests/integration/community-hosts.test.ts`) pass. Local run on a throwaway PGlite database: posted a test program for an organization and a test event for a non-Enhanced church; both appeared publicly.
 - Claim acknowledgment: a "1 to 2 business days" version of the existing claimant email (owner chose this over 24–48 hours) is drafted in `docs/drafts/claim-acknowledgment-email.md`; the live email is unchanged pending approval.
 - Follow-up the same day: the new forms, the Community events page and the remove/cancel buttons for non-church items are limited to the Admin role (not Reviewer, Support or Editor). Church event rules are unchanged: only Enhanced (paid or complimentary) churches post their own events. Signed-out checks: /events and /resources show admin-posted items; /admin pages redirect to sign-in. 84 integration tests pass.
+
+## Claim acknowledgment email switched on — 2026-12-16
+
+- Owner approved the "1 to 2 business days" wording. `submitClaim` now sends it (greeting by name, received date in Central Time, what happens next, sign-off). The on-screen confirmation after a claim also says "within 1 to 2 business days". The review queue must be checked every weekday to keep that promise.
+- Test: the claimant's email body is checked for the new wording. 123 unit / 84 integration tests pass.
+- Same day, the owner reported an admin event ("choir rehearsal") being rejected; cause not yet known (no error text available). The form lists each problem field in a red box above the button.
+
