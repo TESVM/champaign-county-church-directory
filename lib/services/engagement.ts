@@ -1,7 +1,7 @@
 import { EVENT_CATEGORY_KEYS } from "@/lib/campus";
 import { StorageError, storeUploadedImage } from "@/lib/media";
 import { z } from "zod";
-import { type Actor, assertCanEditChurch, assertReviewer, canReview, isStaff } from "@/lib/actor";
+import { type Actor, type UserActor, assertAdmin, assertCanEditChurch, assertReviewer, canReview, isStaff } from "@/lib/actor";
 import { db } from "@/lib/db";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { audit } from "@/lib/services/audit";
@@ -135,13 +135,10 @@ const eventSchema = z
     if (value.startDate > addDays(today, 730)) ctx.addIssue({ code: "custom", path: ["startDate"], message: "Events can be scheduled up to two years ahead." });
   });
 
-export async function saveEvent(actor: Actor, churchId: string, input: Record<string, unknown>, eventId?: string) {
-  assertCanEditChurch(actor, churchId);
-  if (!isStaff(actor) && !(await churchIsEntitled(churchId))) {
-    throw new ForbiddenError("Publishing events is part of the Enhanced Church Profile.");
-  }
+/** Validates the shared event fields and stores an uploaded flyer. Throws ValidationError. */
+async function prepareEvent(input: Record<string, unknown>, flyerName: () => Promise<string>, extraErrors: Record<string, string> = {}) {
   const parsed = eventSchema.safeParse(input);
-  const fieldErrors = parsed.success ? {} : fieldErrorsOf(parsed.error);
+  const fieldErrors: Record<string, string> = { ...(parsed.success ? {} : fieldErrorsOf(parsed.error)), ...extraErrors };
   let registrationUrl: string | null = null;
   try {
     registrationUrl = normalizeLink(input.registrationUrl, "registration");
@@ -163,12 +160,10 @@ export async function saveEvent(actor: Actor, churchId: string, input: Record<st
     throw new ValidationError("Please fix the highlighted fields. The event was not saved.", fieldErrors);
   }
   const data = parsed.data;
-  const prisma = await db();
   let flyerUrl: string | null | undefined = flyerLink ?? (input.removeFlyer === "true" ? null : undefined);
   if (flyerFile) {
-    const church = await prisma.church.findUniqueOrThrow({ where: { id: churchId }, select: { slug: true } });
     try {
-      flyerUrl = await storeUploadedImage(flyerFile, `${church.slug}-event-flyer`);
+      flyerUrl = await storeUploadedImage(flyerFile, await flyerName());
     } catch (error) {
       if (error instanceof StorageError) throw new ValidationError(error.message, { flyerFile: error.message });
       throw error;
@@ -184,6 +179,19 @@ export async function saveEvent(actor: Actor, churchId: string, input: Record<st
     recurrenceUntil: data.recurrence === "WEEKLY" ? data.recurrenceUntil : null,
     startsAt: chicagoToUtc(data.startDate, data.startTime ?? "00:00")
   };
+  return { data, record };
+}
+
+export async function saveEvent(actor: Actor, churchId: string, input: Record<string, unknown>, eventId?: string) {
+  assertCanEditChurch(actor, churchId);
+  if (!isStaff(actor) && !(await churchIsEntitled(churchId))) {
+    throw new ForbiddenError("Publishing events is part of the Enhanced Church Profile.");
+  }
+  const prisma = await db();
+  const { data, record } = await prepareEvent(input, async () => {
+    const church = await prisma.church.findUniqueOrThrow({ where: { id: churchId }, select: { slug: true } });
+    return `${church.slug}-event-flyer`;
+  });
 
   if (eventId) {
     const existing = await prisma.event.findUnique({ where: { id: eventId } });
@@ -195,11 +203,124 @@ export async function saveEvent(actor: Actor, churchId: string, input: Record<st
   await audit(actor, { action: eventId ? "event.updated" : "event.created", entityType: "Event", entityId: eventId ?? null, churchId, summary: `${eventId ? "Updated" : "Created"} event “${data.title}”` });
 }
 
+// ---------------------------------------------------------------------------
+// Admin-posted community events and programs (any local host)
+// ---------------------------------------------------------------------------
+
+/**
+ * Reads the host fields of an admin form: either a church from the directory
+ * (by slug) or a named organization with an optional city.
+ */
+async function resolveHost(input: Record<string, unknown>) {
+  const errors: Record<string, string> = {};
+  const churchSlug = typeof input.churchSlug === "string" ? input.churchSlug.trim() : "";
+  const hostName = typeof input.hostName === "string" ? input.hostName.trim().slice(0, 160) : "";
+  const citySlug = typeof input.citySlug === "string" ? input.citySlug.trim() : "";
+  const prisma = await db();
+  if (churchSlug && hostName) {
+    errors.hostName = "Choose a church or type an organization name, not both.";
+    return { errors, churchId: null, hostName: null, cityId: null, label: "" };
+  }
+  if (churchSlug) {
+    const church = await prisma.church.findUnique({ where: { slug: churchSlug }, select: { id: true, name: true, slug: true } });
+    if (!church) errors.churchSlug = "That church was not found.";
+    return { errors, churchId: church?.id ?? null, hostName: null, cityId: null, label: church?.name ?? "", slug: church?.slug };
+  }
+  if (!hostName) {
+    errors.hostName = "Choose a church or type the name of the organization that runs it.";
+    return { errors, churchId: null, hostName: null, cityId: null, label: "" };
+  }
+  let cityId: string | null = null;
+  if (citySlug) {
+    const city = await prisma.city.findUnique({ where: { slug: citySlug }, select: { id: true } });
+    if (!city) errors.citySlug = "Choose a city from the list.";
+    cityId = city?.id ?? null;
+  }
+  return { errors, churchId: null, hostName, cityId, label: hostName };
+}
+
+function slugPart(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community";
+}
+
+/** The administrator posts an event for any host. It is listed even when the host church is not Enhanced. */
+export async function saveCommunityEvent(actor: Actor, input: Record<string, unknown>) {
+  assertAdmin(actor);
+  const host = await resolveHost(input);
+  let hostUrl: string | null = null;
+  if (!host.churchId) {
+    try {
+      hostUrl = normalizeLink(input.hostUrl, "website");
+    } catch (error) {
+      host.errors.hostUrl = (error as LinkError).message;
+    }
+  }
+  const { data, record } = await prepareEvent(input, async () => `${host.slug ?? slugPart(host.label)}-event-flyer`, host.errors);
+  const prisma = await db();
+  const created = await prisma.event.create({
+    data: { ...record, churchId: host.churchId, hostName: host.hostName, hostUrl, cityId: host.cityId, staffPosted: true, createdBy: actor.email }
+  });
+  await audit(actor, { action: "event.created_by_staff", entityType: "Event", entityId: created.id, churchId: host.churchId, summary: `Posted community event “${data.title}” for ${host.label}` });
+  return { title: data.title, churchSlug: host.slug ?? null };
+}
+
+/** Events posted from the admin portal, newest first. */
+export async function listStaffPostedEvents(actor: Actor) {
+  assertAdmin(actor);
+  const prisma = await db();
+  return prisma.event.findMany({
+    where: { OR: [{ staffPosted: true }, { churchId: null }] },
+    include: { church: { select: { name: true, slug: true } }, cityRecord: { select: { name: true } } },
+    orderBy: { startsAt: "desc" },
+    take: 200
+  });
+}
+
+/** The administrator lists a program for any host. It is published immediately. */
+export async function saveCommunityResource(actor: Actor, input: Record<string, unknown>) {
+  assertAdmin(actor);
+  const host = await resolveHost(input);
+  const parsed = resourceSchema.safeParse(input);
+  const fieldErrors: Record<string, string> = { ...(parsed.success ? {} : fieldErrorsOf(parsed.error)), ...host.errors };
+  let url: string | null = null;
+  try {
+    url = normalizeLink(input.url, "website");
+  } catch (error) {
+    fieldErrors.url = (error as LinkError).message;
+  }
+  const address = typeof input.address === "string" && input.address.trim() ? input.address.trim().slice(0, 200) : null;
+  if (!parsed.success || Object.keys(fieldErrors).length) {
+    throw new ValidationError("Please fix the highlighted fields. Nothing was saved.", fieldErrors);
+  }
+  const prisma = await db();
+  const created = await prisma.communityResource.create({
+    data: {
+      ...parsed.data,
+      url,
+      churchId: host.churchId,
+      hostName: host.hostName,
+      cityId: host.cityId,
+      address: host.churchId ? null : address,
+      status: "APPROVED",
+      reviewedAt: new Date(),
+      reviewedBy: actor.email,
+      createdBy: actor.email
+    }
+  });
+  await audit(actor, { action: "resource.created_by_staff", entityType: "CommunityResource", entityId: created.id, churchId: host.churchId, summary: `Listed community program “${parsed.data.title}” for ${host.label}` });
+  return { title: parsed.data.title, churchSlug: host.slug ?? null };
+}
+
+function assertCanEditHosted(actor: Actor, churchId: string | null): asserts actor is UserActor {
+  if (churchId) assertCanEditChurch(actor, churchId);
+  else assertAdmin(actor);
+}
+
 export async function cancelEvent(actor: Actor, eventId: string) {
   const prisma = await db();
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) throw new NotFoundError("That event was not found.");
-  assertCanEditChurch(actor, event.churchId);
+  assertCanEditHosted(actor, event.churchId);
   await prisma.event.update({ where: { id: eventId }, data: { status: "CANCELLED" } });
   await audit(actor, { action: "event.cancelled", entityType: "Event", entityId: eventId, churchId: event.churchId, summary: `Canceled event “${event.title}”` });
 }
@@ -216,7 +337,8 @@ export type EventOccurrence = {
   endTime: string | null;
   startsAt: Date;
   recurrence: "NONE" | "WEEKLY";
-  church: { slug: string; name: string; city: string; citySlug: string };
+  /** The host. slug is empty for a non-church host; hostUrl is that host's own website. */
+  church: { slug: string; name: string; city: string; citySlug: string; hostUrl?: string | null };
 };
 
 /** Expands one-off and weekly events into dated occurrences in [from, to] (Chicago dates). */
@@ -264,10 +386,19 @@ export async function listUpcomingEvents(options: { citySlug?: string; churchId?
     where: {
       status: "PUBLISHED",
       ...(options.churchId ? { churchId: options.churchId } : {}),
-      church: { status: "ACTIVE", ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) },
-      OR: [{ startDate: { gte: from, lte: to } }, { recurrence: "WEEKLY", startDate: { lte: to }, recurrenceUntil: { gte: from } }]
+      AND: [
+        {
+          OR: [
+            { church: { status: "ACTIVE", ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) } },
+            // Community events posted by staff for a non-church host.
+            { churchId: null, ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) }
+          ]
+        },
+        { OR: [{ startDate: { gte: from, lte: to } }, { recurrence: "WEEKLY", startDate: { lte: to }, recurrenceUntil: { gte: from } }] }
+      ]
     },
     include: {
+      cityRecord: { select: { slug: true, name: true } },
       church: {
         select: {
           slug: true,
@@ -284,11 +415,14 @@ export async function listUpcomingEvents(options: { citySlug?: string; churchId?
 
   return events
     // Events are an Enhanced Profile feature; a lapsed subscription hides them.
-    .filter((e) => computeEntitlement({ complimentaryPremiumUntil: e.church.complimentaryPremiumUntil, subscription: e.church.subscription }).active)
+    // Events staff posted from the admin portal always show.
+    .filter((e) => e.staffPosted || !e.church || computeEntitlement({ complimentaryPremiumUntil: e.church.complimentaryPremiumUntil, subscription: e.church.subscription }).active)
     .flatMap((e) =>
       expandOccurrences(
         e,
-        { slug: e.church.slug, name: e.church.name, city: e.church.cityRecord?.name ?? e.church.city, citySlug: e.church.cityRecord?.slug ?? "" },
+        e.church
+          ? { slug: e.church.slug, name: e.church.name, city: e.church.cityRecord?.name ?? e.church.city, citySlug: e.church.cityRecord?.slug ?? "" }
+          : { slug: "", name: e.hostName ?? "Community event", city: e.cityRecord?.name ?? "", citySlug: e.cityRecord?.slug ?? "", hostUrl: e.hostUrl },
         from,
         to
       )
@@ -306,9 +440,9 @@ export async function getEventForCalendar(eventId: string) {
   const prisma = await db();
   const event = await prisma.event.findUnique({
     where: { id: eventId },
-    include: { church: { select: { slug: true, name: true, status: true, address1: true, city: true, state: true } } }
+    include: { church: { select: { slug: true, name: true, status: true, address1: true, city: true, state: true } }, cityRecord: { select: { name: true, state: true } } }
   });
-  if (!event || event.status !== "PUBLISHED" || event.church.status !== "ACTIVE") return null;
+  if (!event || event.status !== "PUBLISHED" || (event.church && event.church.status !== "ACTIVE")) return null;
   return event;
 }
 
@@ -377,7 +511,7 @@ export async function removeResource(actor: Actor, resourceId: string) {
   const prisma = await db();
   const resource = await prisma.communityResource.findUnique({ where: { id: resourceId } });
   if (!resource) throw new NotFoundError();
-  assertCanEditChurch(actor, resource.churchId);
+  assertCanEditHosted(actor, resource.churchId);
   await prisma.communityResource.delete({ where: { id: resourceId } });
   await audit(actor, { action: "resource.removed", entityType: "CommunityResource", entityId: resourceId, churchId: resource.churchId, summary: `Removed community resource “${resource.title}”` });
 }
@@ -402,19 +536,30 @@ export async function listResources(options: { q?: string; category?: string; ci
       ...(status === "ALL" ? {} : { status }),
       ...(category ? { category } : {}),
       ...(options.churchId ? { churchId: options.churchId } : {}),
-      church: { status: "ACTIVE", ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) },
-      ...(options.q
-        ? {
-            OR: [
-              { title: { contains: options.q, mode: "insensitive" } },
-              { description: { contains: options.q, mode: "insensitive" } },
-              { eligibility: { contains: options.q, mode: "insensitive" } },
-              { church: { name: { contains: options.q, mode: "insensitive" } } }
+      AND: [
+        {
+          OR: [
+            { church: { status: "ACTIVE", ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) } },
+            // Programs staff listed for a non-church host.
+            { churchId: null, ...(options.citySlug ? { cityRecord: { slug: options.citySlug } } : {}) }
+          ]
+        },
+        ...(options.q
+          ? [
+              {
+                OR: [
+                  { title: { contains: options.q, mode: "insensitive" as const } },
+                  { description: { contains: options.q, mode: "insensitive" as const } },
+                  { eligibility: { contains: options.q, mode: "insensitive" as const } },
+                  { hostName: { contains: options.q, mode: "insensitive" as const } },
+                  { church: { name: { contains: options.q, mode: "insensitive" as const } } }
+                ]
+              }
             ]
-          }
-        : {})
+          : [])
+      ]
     },
-    include: { church: { select: { slug: true, name: true, city: true, address1: true, phone: true } } },
+    include: { church: { select: { slug: true, name: true, city: true, address1: true, phone: true } }, cityRecord: { select: { name: true, slug: true } } },
     orderBy: [{ category: "asc" }, { title: "asc" }],
     take: 300
   });

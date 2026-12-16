@@ -27,8 +27,8 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       <SectionHeading
         as="h1"
         eyebrow="Events"
-        title="Church events across Champaign County"
-        description="The next 90 days. Times are Central Time. Events are posted by the churches; confirm details with the host church."
+        title="Church and community events across Champaign County"
+        description="The next 90 days. Times are Central Time. Events are posted by the churches or the directory team; confirm details with the host."
       />
       <form action="/events" className="mt-8 flex flex-wrap items-end gap-3 rounded-[24px] border border-line bg-white p-4 shadow-card">
         <div className="min-w-[220px] flex-1">
@@ -60,10 +60,18 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                     </p>
                     <p className="mt-1 font-display text-xl">{event.title}</p>
                     <p className="text-sm text-stone-700">
-                      <Link href={`/churches/${event.church.slug}`} className="font-semibold underline-offset-4 hover:underline">
-                        {event.church.name}
-                      </Link>{" "}
-                      · {event.church.city}
+                      {event.church.slug ? (
+                        <Link href={`/churches/${event.church.slug}`} className="font-semibold underline-offset-4 hover:underline">
+                          {event.church.name}
+                        </Link>
+                      ) : event.church.hostUrl ? (
+                        <a href={event.church.hostUrl} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold underline-offset-4 hover:underline">
+                          {event.church.name}
+                        </a>
+                      ) : (
+                        <span className="font-semibold">{event.church.name}</span>
+                      )}
+                      {event.church.city ? ` · ${event.church.city}` : ""}
                     </p>
                     {event.location ? (
                       <p className="mt-1 flex items-center gap-1 text-sm text-stone-600">

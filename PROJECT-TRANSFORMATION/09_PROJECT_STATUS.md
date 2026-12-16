@@ -153,3 +153,15 @@ Changed in the admin editor at the owner's request, using each church's own publ
 | United in Christ | 801 Stratford Drive, Champaign 61821 | 1109 N. Fourth Street, Champaign 61820 | facebook.com/UnitedInChristChampaign | No times found |
 
 Still without service times (9): exceed-church-rantoul, first-baptist-church-urbana, grove-street-cogic-champaign, liberty-temple-cogic-champaign, macedonia-baptist-church-champaign, mt-olive-missionary-baptist-church-champaign, new-foundation-missionary-baptist-church-champaign, new-free-will-baptist-church-champaign, united-in-christ-church-champaign. The Center of Hope listing slug still ends in "-champaign" although the church is now in Urbana.
+
+## Admin-posted community programs and events — 2026-12-16
+
+- Owner asked for admin access to add community programs and community events they know of, from any local host (church or other organization). Branch `feat/admin-community-programs-events`; not merged or deployed.
+- Admin → Community programs has an "Add a program you know of" form (published immediately) and a "Remove from the site" button on published programs. New Admin → Community events page posts events and lists/cancels the ones staff posted.
+- Host is either a church from the directory or a typed organization name with city, address/website. Staff-posted events show on /events even when the church is not Enhanced.
+- Migration `20261216000000_community_hosts` is additive: `churchId` becomes optional on Event and CommunityResource; new optional `hostName`, `hostUrl`/`address`, `cityId`, and `Event.staffPosted` (default false). Existing rows are unchanged.
+- Public /events and /resources headings now say "church and community"; non-church hosts show by name (linked to their website for events) with city.
+- Only real programs the owner can confirm should be entered (no invented listings).
+- Checks: typecheck, lint, 123 unit and 83 integration tests (3 new in `tests/integration/community-hosts.test.ts`) pass. Local run on a throwaway PGlite database: posted a test program for an organization and a test event for a non-Enhanced church; both appeared publicly.
+- Claim acknowledgment: a "1 to 2 business days" version of the existing claimant email (owner chose this over 24–48 hours) is drafted in `docs/drafts/claim-acknowledgment-email.md`; the live email is unchanged pending approval.
+- Follow-up the same day: the new forms, the Community events page and the remove/cancel buttons for non-church items are limited to the Admin role (not Reviewer, Support or Editor). Church event rules are unchanged: only Enhanced (paid or complimentary) churches post their own events. Signed-out checks: /events and /resources show admin-posted items; /admin pages redirect to sign-in. 84 integration tests pass.

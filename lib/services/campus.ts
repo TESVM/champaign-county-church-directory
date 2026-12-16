@@ -345,7 +345,8 @@ export async function listCampusEvents(options: { campus?: string; category?: st
     }
   }
   for (const e of churchEvents) {
-    if (!computeEntitlement({ complimentaryPremiumUntil: e.church.complimentaryPremiumUntil, subscription: e.church.subscription }).active) continue;
+    if (!e.church) continue;
+    if (!e.staffPosted && !computeEntitlement({ complimentaryPremiumUntil: e.church.complimentaryPremiumUntil, subscription: e.church.subscription }).active) continue;
     for (const o of expandOccurrences(e, { slug: e.church.slug, name: e.church.name, city: e.church.city, citySlug: e.church.cityRecord?.slug ?? "" }, from, to)) {
       out.push({ key: `e-${e.id}-${o.date}`, icsUrl: `/api/events/${e.id}/ics`, title: e.title, description: e.description, location: e.location, registrationUrl: e.registrationUrl, date: o.date, startTime: e.startTime, startsAt: o.startsAt, weekly: e.recurrence === "WEEKLY", categories: e.categories, campuses: [], host: { name: e.church.name, href: `/churches/${e.church.slug}` } });
     }

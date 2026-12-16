@@ -24,8 +24,8 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
       <SectionHeading
         as="h1"
         eyebrow="Community help"
-        title="Help offered by local churches"
-        description="Programs are listed by the churches that run them and reviewed before publishing. Schedules change, so call ahead when you can."
+        title="Help offered by local churches and community groups"
+        description="Programs are listed by the churches that run them, or added by the directory team, and reviewed before publishing. Schedules change, so call ahead when you can."
       />
       <form action="/resources" className="mt-8 grid gap-4 rounded-[24px] border border-line bg-white p-4 shadow-card sm:grid-cols-3">
         <TextField name="q" label="Search" defaultValue={params.q} placeholder="Food, meals, recovery…" />
@@ -44,16 +44,23 @@ export default async function ResourcesPage({ searchParams }: { searchParams: Pr
             <li key={r.id} className="rounded-[20px] border border-line bg-white p-5 shadow-card">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-700">{RESOURCE_CATEGORIES.find((c) => c.value === r.category)?.label}</p>
               <h2 className="mt-1 font-display text-xl">{r.title}</h2>
-              <p className="text-sm text-stone-700">
-                <Link href={`/churches/${r.church.slug}`} className="font-semibold underline-offset-4 hover:underline">
-                  {r.church.name}
-                </Link>
-                {r.church.address1 ? ` · ${r.church.address1}, ${r.church.city}` : ` · ${r.church.city}`}
-              </p>
+              {r.church ? (
+                <p className="text-sm text-stone-700">
+                  <Link href={`/churches/${r.church.slug}`} className="font-semibold underline-offset-4 hover:underline">
+                    {r.church.name}
+                  </Link>
+                  {r.church.address1 ? ` · ${r.church.address1}, ${r.church.city}` : ` · ${r.church.city}`}
+                </p>
+              ) : (
+                <p className="text-sm text-stone-700">
+                  <span className="font-semibold">{r.hostName}</span>
+                  {[r.address, r.cityRecord?.name].filter(Boolean).length ? ` · ${[r.address, r.cityRecord?.name].filter(Boolean).join(", ")}` : ""}
+                </p>
+              )}
               <p className="mt-2 text-sm leading-6 text-stone-700">{r.description}</p>
               {r.schedule ? <p className="mt-2 text-sm"><span className="font-semibold">When:</span> {r.schedule}</p> : null}
               {r.eligibility ? <p className="text-sm"><span className="font-semibold">Who can use it:</span> {r.eligibility}</p> : null}
-              {r.contact ? <p className="text-sm"><span className="font-semibold">Contact:</span> {r.contact}</p> : r.church.phone ? <p className="text-sm"><span className="font-semibold">Church phone:</span> {r.church.phone}</p> : null}
+              {r.contact ? <p className="text-sm"><span className="font-semibold">Contact:</span> {r.contact}</p> : r.church?.phone ? <p className="text-sm"><span className="font-semibold">Church phone:</span> {r.church.phone}</p> : null}
               {r.url ? (
                 <a href={r.url} target="_blank" rel="noopener noreferrer nofollow" className="mt-2 inline-flex text-sm font-semibold text-brand-900 underline-offset-4 hover:underline">
                   More information
