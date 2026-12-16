@@ -17,7 +17,7 @@ import { createPublicSourceOrganization, reviewCampusEvent, reviewOrganization, 
 import { markPublicSourceChecked, setChurchStatus, setFeatured, setStudentTags, updateChurchProfile } from "@/lib/services/churches";
 import { geocodeMissingChurches } from "@/lib/services/geocode";
 import { inviteTeamMember, reviewClaim, revokeTeamMember, setStaffRole, setUserDisabled, submitClaim } from "@/lib/services/claims";
-import { cancelEvent, moderateResource, removeResource, saveEvent, saveResource, saveVisitorGuide } from "@/lib/services/engagement";
+import { cancelEvent, moderateResource, removeResource, saveCommunityEvent, saveCommunityResource, saveEvent, saveResource, saveVisitorGuide } from "@/lib/services/engagement";
 import {
   resolveContactMessage,
   resolveCorrection,
@@ -289,6 +289,7 @@ export async function cancelEventAction(_: FormState, formData: FormData) {
     const actor = await signedIn();
     await cancelEvent(actor, str(formData, "eventId") ?? "");
     revalidatePath("/events");
+    revalidatePath("/admin/events");
     revalidatePath("/dashboard", "layout");
     return "Event canceled and removed from the calendar.";
   });
@@ -312,8 +313,33 @@ export async function removeResourceAction(_: FormState, formData: FormData) {
     const actor = await signedIn();
     await removeResource(actor, str(formData, "resourceId") ?? "");
     revalidatePath("/resources");
+    revalidatePath("/admin/resources");
     revalidatePath("/dashboard", "layout");
     return "Removed.";
+  });
+}
+
+/** Admin portal: post an event for a listed church or any local organization. */
+export async function saveCommunityEventAction(_: FormState, formData: FormData) {
+  return run("community-event", async () => {
+    const actor = await signedIn();
+    const { title, churchSlug } = await saveCommunityEvent(actor, fields(formData));
+    revalidatePath("/events");
+    revalidatePath("/admin/events");
+    if (churchSlug) revalidatePath(`/churches/${churchSlug}`);
+    return `“${title}” is published on the county events calendar.`;
+  });
+}
+
+/** Admin portal: list a program for a listed church or any local organization. */
+export async function saveCommunityResourceAction(_: FormState, formData: FormData) {
+  return run("community-resource", async () => {
+    const actor = await signedIn();
+    const { title, churchSlug } = await saveCommunityResource(actor, fields(formData));
+    revalidatePath("/resources");
+    revalidatePath("/admin/resources");
+    if (churchSlug) revalidatePath(`/churches/${churchSlug}`);
+    return `“${title}” is published on the Community help page.`;
   });
 }
 

@@ -8,9 +8,18 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   const event = await getEventForCalendar(id);
   if (!event) return NextResponse.json({ error: "not_found" }, { status: 404 });
   const host = new URL(siteUrl()).host;
-  const location = event.location ?? [event.church.name, event.church.address1, event.church.city, event.church.state].filter(Boolean).join(", ");
+  const hostName = event.church?.name ?? event.hostName ?? "Community event";
+  const location =
+    event.location ??
+    (event.church
+      ? [event.church.name, event.church.address1, event.church.city, event.church.state]
+      : [hostName, event.cityRecord?.name, event.cityRecord?.state]
+    )
+      .filter(Boolean)
+      .join(", ");
+  const url = event.church ? `${siteUrl()}/churches/${event.church.slug}` : (event.hostUrl ?? `${siteUrl()}/events`);
   const body = buildCalendar(
-    [{ ...event, location, url: `${siteUrl()}/churches/${event.church.slug}`, description: [event.description, `Hosted by ${event.church.name}`].filter(Boolean).join("\n\n") }],
+    [{ ...event, location, url, description: [event.description, `Hosted by ${hostName}`].filter(Boolean).join("\n\n") }],
     host,
     event.title
   );
