@@ -5,7 +5,8 @@ Status: **draft for review, 2026-12-16. Not wired into the site.**
 Today, when someone asks to claim a church, `submitClaim` in
 `lib/services/claims.ts` already sends them a short plain-text note saying a
 reviewer will verify it "usually within a few business days". This draft
-replaces that wording with a 24–48 hour promise. Nothing changes until the
+replaces that wording with a "1 to 2 business days" promise (owner's choice,
+2026-12-16, over 24–48 hours, because it does not commit to weekends). Nothing changes until the
 owner approves it and the text is swapped into `submitClaim`.
 
 ---
@@ -21,7 +22,7 @@ Churches. We received your request on {date}.
 What happens next:
 
 - A member of our team will review your request and get back to you within
-  24 to 48 hours.
+  1 to 2 business days.
 - To protect every church's listing, we confirm that you are connected to
   {Church name} before giving you access. We may call the church's public
   phone number or ask you for one more detail.
@@ -40,7 +41,7 @@ https://www.champaigncountychurches.com
 
 - {Contact name}, {Church name} and {date} come from the claim form; nothing
   else is filled in automatically.
-- "24 to 48 hours" is a promise the review queue must keep, including
-  weekends. If weekends are off, say "within 1 to 2 business days" instead.
+- "1 to 2 business days" is a promise the review queue must keep: check
+  Admin → Claim requests every weekday.
 - The email is sent once per request. A second request from the same person
   for the same church updates the open one and would send it again.

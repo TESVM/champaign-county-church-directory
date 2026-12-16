@@ -9,8 +9,11 @@ import {
   listUpcomingEvents,
   removeResource,
   saveCommunityEvent,
-  saveCommunityResource
+  saveCommunityResource,
+  saveEvent
 } from "@/lib/services/engagement";
+import { setComplimentary } from "@/lib/services/billing";
+import { inviteTeamMember } from "@/lib/services/claims";
 import { addDays, chicagoDateOf } from "@/lib/time/chicago";
 import { actorFor, makeChurch, resetDatabase } from "./helpers";
 
@@ -41,10 +44,34 @@ describe("Admin-posted community programs and events", () => {
     expect(await listResources({ q: "food bank" })).toEqual([]);
   });
 
-  it("only staff can post or remove admin items", async () => {
-    const member = await actorFor("someone@test.invalid");
-    await expect(saveCommunityResource(member, { ...program, hostName: "X" })).rejects.toBeInstanceOf(ForbiddenError);
-    await expect(saveCommunityEvent(member, { hostName: "X", title: "Event", startDate: chicagoDateOf(new Date()) })).rejects.toBeInstanceOf(ForbiddenError);
+  it("only the administrator can post or remove admin items", async () => {
+    const admin = await actorFor("admin@test.invalid", "ADMIN");
+    const church = await makeChurch({ name: "Free Listing Church" });
+    const event = { hostName: "X", title: "Event", startDate: chicagoDateOf(new Date()) };
+    for (const actor of [await actorFor("someone@test.invalid"), await actorFor("reviewer@test.invalid", "REVIEWER"), await actorFor("support@test.invalid", "SUPPORT")]) {
+      await expect(saveCommunityResource(actor, { ...program, hostName: "X" })).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(saveCommunityEvent(actor, event)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(listStaffPostedEvents(actor)).rejects.toBeInstanceOf(ForbiddenError);
+    }
+    await saveCommunityResource(admin, { ...program, hostName: "Org" });
+    const [listed] = await listResources({ q: "Org" });
+    await expect(removeResource(await actorFor("reviewer@test.invalid", "REVIEWER"), listed.id)).rejects.toBeInstanceOf(ForbiddenError);
+
+    // Churches keep their own rules: a church on the free plan still cannot post events itself.
+    await inviteTeamMember(admin, church.id, { email: "owner@church.test", role: "CHURCH_OWNER" });
+    const owner = await actorFor("owner@church.test");
+    await expect(saveEvent(owner, church.id, { title: "Own Event", startDate: chicagoDateOf(new Date()) })).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(saveCommunityEvent(owner, { churchSlug: church.slug, title: "Sneaky", startDate: chicagoDateOf(new Date()) })).rejects.toBeInstanceOf(ForbiddenError);
+  });
+
+  it("a paid (Enhanced) church still posts its own events", async () => {
+    const admin = await actorFor("admin@test.invalid", "ADMIN");
+    const church = await makeChurch({ name: "Paid Listing Church" });
+    await setComplimentary(admin, church.id, { until: addDays(chicagoDateOf(new Date()), 60), reason: "Test" });
+    await inviteTeamMember(admin, church.id, { email: "owner2@church.test", role: "CHURCH_OWNER" });
+    const owner = await actorFor("owner2@church.test");
+    await saveEvent(owner, church.id, { title: "Church Picnic", startDate: addDays(chicagoDateOf(new Date()), 2) });
+    expect((await listUpcomingEvents({ days: 30 })).map((o) => o.title)).toEqual(["Church Picnic"]);
   });
 
   it("posts events for organizations and non-Enhanced churches to the public calendar", async () => {

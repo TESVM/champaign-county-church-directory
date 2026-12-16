@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { type UserActor, canEditChurch, canReview, isStaff } from "@/lib/actor";
+import { type UserActor, canEditChurch, canReview, isAdmin, isStaff } from "@/lib/actor";
 import { getActor } from "@/lib/auth";
 
 export async function requireUser(nextPath = "/dashboard"): Promise<UserActor> {
@@ -11,6 +11,12 @@ export async function requireUser(nextPath = "/dashboard"): Promise<UserActor> {
 export async function requireStaff(nextPath = "/admin"): Promise<UserActor> {
   const actor = await requireUser(nextPath);
   if (!isStaff(actor)) redirect("/dashboard?denied=1");
+  return actor;
+}
+
+export async function requireAdmin(nextPath = "/admin"): Promise<UserActor> {
+  const actor = await requireUser(nextPath);
+  if (!isAdmin(actor)) redirect("/admin?denied=1");
   return actor;
 }
 

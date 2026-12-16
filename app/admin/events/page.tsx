@@ -5,13 +5,13 @@ import { PhotoFileInput } from "@/components/dashboard/photo-file-input";
 import { ActionForm, SubmitButton } from "@/components/forms/action-form";
 import { Card } from "@/components/ui/card";
 import { SelectField, TextAreaField, TextField } from "@/components/ui/field";
-import { requireStaff } from "@/lib/auth-guards";
+import { requireAdmin } from "@/lib/auth-guards";
 import { listChurchOptions, listCities } from "@/lib/services/churches";
 import { listStaffPostedEvents } from "@/lib/services/engagement";
 import { chicagoDateOf, displayTime } from "@/lib/time/chicago";
 
 export default async function AdminEventsPage() {
-  const actor = await requireStaff("/admin/events");
+  const actor = await requireAdmin("/admin/events");
   const [events, churches, cities] = await Promise.all([listStaffPostedEvents(actor), listChurchOptions(), listCities({ includeEmpty: true })]);
   const today = chicagoDateOf(new Date());
   return (

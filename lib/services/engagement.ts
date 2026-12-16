@@ -1,7 +1,7 @@
 import { EVENT_CATEGORY_KEYS } from "@/lib/campus";
 import { StorageError, storeUploadedImage } from "@/lib/media";
 import { z } from "zod";
-import { type Actor, type UserActor, assertCanEditChurch, assertReviewer, assertStaff, canReview, isStaff } from "@/lib/actor";
+import { type Actor, type UserActor, assertAdmin, assertCanEditChurch, assertReviewer, canReview, isStaff } from "@/lib/actor";
 import { db } from "@/lib/db";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { audit } from "@/lib/services/audit";
@@ -243,9 +243,9 @@ function slugPart(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "community";
 }
 
-/** Staff post an event for any host. It is listed even when the host church is not Enhanced. */
+/** The administrator posts an event for any host. It is listed even when the host church is not Enhanced. */
 export async function saveCommunityEvent(actor: Actor, input: Record<string, unknown>) {
-  assertStaff(actor);
+  assertAdmin(actor);
   const host = await resolveHost(input);
   let hostUrl: string | null = null;
   if (!host.churchId) {
@@ -266,7 +266,7 @@ export async function saveCommunityEvent(actor: Actor, input: Record<string, unk
 
 /** Events posted from the admin portal, newest first. */
 export async function listStaffPostedEvents(actor: Actor) {
-  assertStaff(actor);
+  assertAdmin(actor);
   const prisma = await db();
   return prisma.event.findMany({
     where: { OR: [{ staffPosted: true }, { churchId: null }] },
@@ -276,9 +276,9 @@ export async function listStaffPostedEvents(actor: Actor) {
   });
 }
 
-/** Staff list a program for any host. It is published immediately. */
+/** The administrator lists a program for any host. It is published immediately. */
 export async function saveCommunityResource(actor: Actor, input: Record<string, unknown>) {
-  assertReviewer(actor);
+  assertAdmin(actor);
   const host = await resolveHost(input);
   const parsed = resourceSchema.safeParse(input);
   const fieldErrors: Record<string, string> = { ...(parsed.success ? {} : fieldErrorsOf(parsed.error)), ...host.errors };
@@ -313,7 +313,7 @@ export async function saveCommunityResource(actor: Actor, input: Record<string, 
 
 function assertCanEditHosted(actor: Actor, churchId: string | null): asserts actor is UserActor {
   if (churchId) assertCanEditChurch(actor, churchId);
-  else assertStaff(actor);
+  else assertAdmin(actor);
 }
 
 export async function cancelEvent(actor: Actor, eventId: string) {
