@@ -23,6 +23,7 @@ export default async function ClaimPage({ searchParams }: { searchParams: Promis
       >
         <ClaimSteps />
         <p className="mb-8 mt-5 text-sm leading-6 text-stone-700">
+          Want help? <Link href="/church-resources" className="font-semibold text-brand-900 underline underline-offset-4">See each step with pictures</Link>.{" "}
           Already approved? <Link href="/login" className="font-semibold text-brand-900 underline underline-offset-4">Sign in to update your church</Link>.
           {selected ? (
             <>

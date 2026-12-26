@@ -13,6 +13,7 @@ const nav = [
   { href: "/find-a-service", label: "Find a Service" },
   { href: "/events", label: "Events" },
   { href: "/resources", label: "Community Help" },
+  { href: "/church-resources", label: "How to Claim" },
   { href: "/saved", label: "Saved" }
 ];
 const mobileOnly = [
@@ -31,24 +32,24 @@ export async function Header() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 min-[1460px]:max-w-[1460px] min-[1460px]:gap-4">
         <Link href="/" className="shrink-0 rounded-xl focus-ring">
-          <Image src="/brand/logo.png" alt="Champaign County Churches home" width={465} height={128} priority className="h-11 w-auto sm:h-12 xl:h-14" />
+          <Image src="/brand/logo.png" alt="Champaign County Churches home" width={465} height={128} priority className="h-11 w-auto sm:h-12 min-[1460px]:h-14" />
         </Link>
 
-        <nav aria-label="Primary" className="hidden items-center gap-4 xl:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-2.5 xl:flex min-[1460px]:gap-4">
           {nav.map((item) => (
-            <Link key={item.href} href={item.href} className="whitespace-nowrap text-sm font-medium text-stone-700 hover:text-brand-900 focus-ring">
+            <Link key={item.href} href={item.href} className="whitespace-nowrap text-[13px] font-medium text-stone-700 min-[1460px]:text-sm hover:text-brand-900 focus-ring">
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 xl:flex">
-          <Button asChild variant="ghost" className="whitespace-nowrap">
+        <div className="hidden items-center gap-1 xl:flex min-[1460px]:gap-2">
+          <Button asChild variant="ghost" className="whitespace-nowrap px-3 min-[1460px]:px-5">
             <Link href={churchLink.href}>{churchLink.label}</Link>
           </Button>
-          <Button asChild variant="secondary" className="whitespace-nowrap">
+          <Button asChild variant="secondary" className="whitespace-nowrap px-4 min-[1460px]:px-5">
             <Link href={account.href}>{account.label}</Link>
           </Button>
         </div>

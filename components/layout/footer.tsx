@@ -36,6 +36,7 @@ export function Footer() {
           <div className="mt-4 flex flex-col gap-2 text-sm">
             <Link href="/for-churches">Free and enhanced listings</Link>
             <Link href="/claim">Claim your church (free)</Link>
+            <Link href="/church-resources">How to claim: picture guide</Link>
             <Link href="/collaborate">Collaboration Board</Link>
             <Link href="/submit">Submit a church</Link>
             <Link href="/login">Church sign in</Link>
