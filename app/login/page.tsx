@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="text-sm font-semibold uppercase tracking-[0.25em] text-brand-700">Church sign in</p>
         <h1 className="mt-3 font-display text-4xl">Sign in with your email</h1>
         <p className="mt-3 text-sm leading-6 text-stone-700">
-          We email you a one-time link. There is no password to remember. Use the address your access was approved for.
+          We email you a one-time link. There is no password to remember. Use the email address you claimed your church with.
         </p>
         {params.error === "link" ? (
           <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
@@ -52,15 +52,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ) : null}
       </Card>
       <Card className="bg-brand-900 p-6 text-white sm:p-8">
-        <h2 className="font-display text-3xl">Don’t have access yet?</h2>
+        <h2 className="font-display text-3xl">First time here?</h2>
         <p className="mt-3 text-sm leading-6 text-white/85">
-          Church leaders request access to their church’s listing first. A reviewer confirms you are authorized, then you can sign in here. It is free.
+          Claim your church first. We confirm you are with the church, then you can sign in here and update your listing. It is free.
         </p>
         <Link href="/claim" className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-white px-5 text-sm font-semibold text-brand-900 focus-ring">
-          Request to manage a listing
+          Claim your church
         </Link>
         <p className="mt-6 text-sm leading-6 text-white/75">
-          Already approved and invited by a colleague? Sign in with the address they added.
+          Invited by a colleague? Sign in with the address they added.
         </p>
       </Card>
     </div>

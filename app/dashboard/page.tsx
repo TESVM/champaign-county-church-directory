@@ -46,7 +46,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                   <p className="mt-2 text-sm text-stone-700">{done} of {items.length} profile steps complete</p>
                 </div>
                 <Link href={`/dashboard/churches/${church.slug}`} className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
-                  Manage listing
+                  Update this church
                 </Link>
               </Card>
             );
@@ -58,10 +58,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <p className="mt-2 text-sm leading-6 text-stone-700">
             {actor.staffRole
               ? "Use the admin area to review claims, submissions, and listings."
-              : "Your account is not connected to a church. If you requested access, it may still be under review, or your access may have been removed."}
+              : "Your account is not connected to a church. If you claimed one, we may still be reviewing it, or your access may have been removed."}
           </p>
           {!actor.staffRole ? (
-            <Link href="/claim" className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white focus-ring">Request to manage a listing</Link>
+            <Link href="/claim" className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white focus-ring">Claim your church</Link>
           ) : null}
         </Card>
       )}

@@ -1,12 +1,23 @@
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
 import { ChurchTabs } from "@/components/dashboard/church-tabs";
+import { UpgradeCard } from "@/components/dashboard/upgrade-card";
 import { LiveCard } from "@/components/dashboard/live-card";
 import { Card } from "@/components/ui/card";
 import { loadManagedChurch } from "@/lib/dashboard";
 import { featureVisible } from "@/lib/plans";
+import { annualPlanAvailable } from "@/lib/services/billing";
 import { profileChecklist } from "@/lib/services/completion";
 import { ACTIVITY_METRICS, getActivitySummary } from "@/lib/services/engagement";
+
+const QUICK_UPDATES = [
+  { path: "/edit#services", label: "Service times" },
+  { path: "/edit#contact", label: "Phone, email, and website" },
+  { path: "/edit#leadership", label: "Pastor" },
+  { path: "/visit", label: "First-visit details" },
+  { path: "/photo", label: "Church photo" },
+  { path: "/resources", label: "Food pantry, meals, and other help" }
+];
 
 export default async function ChurchOverviewPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -15,13 +26,35 @@ export default async function ChurchOverviewPage({ params }: { params: Promise<{
   const activity = await getActivitySummary(church.id, detailed ? 90 : 30);
   const items = profileChecklist(church);
   const done = items.filter((i) => i.done).length;
+  const nextItem = items.find((i) => !i.done);
   const max = Math.max(1, ...activity.series.map((d) => d.views));
 
   return (
     <>
       <ChurchTabs slug={slug} current="" canManage={canManage} />
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <LiveCard churchId={church.id} slug={slug} livestreamUrl={church.livestreamUrl} allowed={featureVisible("livestream", church.enhancedProfile)} liveUntil={row.liveUntil} canManage={canManage} />
+        <Card className="border-brand-300 bg-brand-50 p-6 lg:col-span-2">
+          <h2 className="font-display text-2xl">{nextItem ? "Your next step" : "Your listing is complete"}</h2>
+          <p className="mt-1 text-sm text-stone-700">{nextItem ? nextItem.label : "Thank you. Come back whenever something changes."}</p>
+          {nextItem ? (
+            <Link href={nextItem.href} className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
+              Do this now
+            </Link>
+          ) : null}
+          <h3 className="mt-6 text-sm font-semibold text-ink">Update something (free)</h3>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {QUICK_UPDATES.map((u) => (
+              <li key={u.path}>
+                <Link href={`/dashboard/churches/${slug}${u.path}`} className="inline-flex min-h-[44px] items-center rounded-full border border-line bg-white px-4 text-sm font-semibold text-brand-900 hover:border-brand-700 focus-ring">
+                  {u.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+        {church.enhancedProfile ? (
+          <LiveCard churchId={church.id} slug={slug} livestreamUrl={church.livestreamUrl} allowed={featureVisible("livestream", church.enhancedProfile)} liveUntil={row.liveUntil} canManage={canManage} />
+        ) : null}
         <Card className="p-6">
           <h2 className="font-display text-2xl">Profile checklist</h2>
           <p className="mt-1 text-sm text-stone-600">{done} of {items.length} complete. Complete listings are easier for visitors to trust.</p>
@@ -74,6 +107,7 @@ export default async function ChurchOverviewPage({ params }: { params: Promise<{
             <p className="mt-4 rounded-2xl bg-brand-50 p-4 text-sm text-stone-700">No activity has been recorded yet. Counts start from the day this feature went live and are never estimated.</p>
           )}
         </Card>
+        {!church.enhancedProfile ? <UpgradeCard slug={slug} canManage={canManage} annual={annualPlanAvailable()} /> : null}
       </div>
     </>
   );

@@ -27,6 +27,8 @@ export async function Header() {
     ? { href: actor.staffRole ? "/admin" : "/dashboard", label: actor.staffRole ? "Admin" : "My church" }
     : { href: "/login", label: "Church sign in" };
 
+  const churchLink = signedIn ? { href: "/for-churches", label: "For churches" } : { href: "/claim", label: "Claim your church" };
+
   return (
     <header className="sticky top-0 z-50 border-b border-black/5 bg-surface/95 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
@@ -44,7 +46,7 @@ export async function Header() {
 
         <div className="hidden items-center gap-2 xl:flex">
           <Button asChild variant="ghost" className="whitespace-nowrap">
-            <Link href="/for-churches">For churches</Link>
+            <Link href={churchLink.href}>{churchLink.label}</Link>
           </Button>
           <Button asChild variant="secondary" className="whitespace-nowrap">
             <Link href={account.href}>{account.label}</Link>
@@ -57,7 +59,7 @@ export async function Header() {
           </summary>
           <div className="absolute right-4 top-[68px] max-h-[80vh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-[24px] border border-line bg-white p-4 shadow-soft">
             <nav aria-label="Mobile primary" className="flex flex-col gap-1">
-              {[...nav, ...mobileOnly, { href: "/for-churches", label: "For churches" }, account, { href: "/submit", label: "Submit a church" }].map((item) => (
+              {[...nav, ...mobileOnly, ...(signedIn ? [] : [churchLink]), account, { href: "/for-churches", label: "Church plans" }, { href: "/submit", label: "Submit a church" }].map((item) => (
                 <Link key={item.href + item.label} href={item.href} className="rounded-2xl px-4 py-3 text-sm font-medium text-stone-700 hover:bg-brand-50 focus-ring">
                   {item.label}
                 </Link>

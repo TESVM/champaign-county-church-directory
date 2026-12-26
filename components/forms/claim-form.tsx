@@ -17,7 +17,7 @@ export function ClaimForm({ churches, churchSlug }: { churches: Array<{ slug: st
         required
         defaultValue={churchSlug ?? ""}
         options={[{ value: "", label: "Choose your church…" }, ...churches.map((c) => ({ value: c.slug, label: `${c.name} — ${c.city}` }))]}
-        hint="Not listed? Submit the church first, then request to manage it."
+        hint="Not listed? Submit the church first, then claim it."
       />
       <div className="grid gap-5 md:grid-cols-2">
         <TextField name="contactName" label="Your name" required autoComplete="name" />
@@ -38,14 +38,14 @@ export function ClaimForm({ churches, churchSlug }: { churches: Array<{ slug: st
       />
       <TextAreaField
         name="evidence"
-        label="How can we confirm you are authorized to manage this listing?"
+        label="How can we confirm you speak for this church?"
         required
-        hint="For example: a staff page that lists you, who we should ask for when we call, or another public source."
+        hint="A sentence is enough. For example: “I am on the staff page of our website” or “Call the office and ask for me.”"
       />
       <p className="rounded-2xl bg-brand-50 p-4 text-sm leading-6 text-stone-700">
-        A reviewer checks every request before granting access. You will get an email with the result. Managing a listing is free.
+        To protect every church, a person checks each claim before giving access. We reply by email within 1 to 2 business days.
       </p>
-      <SubmitButton pendingLabel="Sending…">Request access</SubmitButton>
+      <SubmitButton pendingLabel="Sending…">Claim this church</SubmitButton>
     </ActionForm>
   );
 }

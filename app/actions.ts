@@ -136,7 +136,7 @@ export async function submitClaimAction(_: FormState, formData: FormData) {
     const result = await submitClaim(fields(formData), await clientKey());
     return result.updatedExisting
       ? `Your open request to manage ${result.churchName} was updated and is back in the review queue.`
-      : `Your request to manage ${result.churchName} was received. A reviewer will verify it and email you the result.`;
+      : `Your request to manage ${result.churchName} was received. A reviewer will verify it and email you the result within 1 to 2 business days.`;
   });
 }
 
@@ -156,7 +156,7 @@ export async function requestSignInAction(_: FormState, formData: FormData) {
   return run("signin", async () => {
     const next = safeReturnPath(str(formData, "next"), "/dashboard");
     const { email } = await requestSignInLink(str(formData, "email"), await clientKey(), next);
-    return `If ${email} belongs to a church manager or directory staff account, a sign-in link is on its way. It expires in 15 minutes. No account yet? Request to manage your church’s listing first.`;
+    return `If ${email} belongs to a church manager or directory staff account, a sign-in link is on its way. It expires in 15 minutes. No email after a few minutes? Your church may not be claimed yet, or your claim may still be under review.`;
   });
 }
 

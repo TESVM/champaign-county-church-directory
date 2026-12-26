@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { ClaimSteps } from "@/components/directory/claim-steps";
 import { SectionHeading } from "@/components/layout/section-heading";
 import { Card } from "@/components/ui/card";
+import { getActor } from "@/lib/auth";
 import { annualPlanAvailable } from "@/lib/services/billing";
 import { ENHANCED_ANNUAL_PRICE_DOLLARS, ENHANCED_FEATURES, ENHANCED_PRICE_DOLLARS, FREE_FEATURES } from "@/lib/plans";
 
@@ -15,14 +17,30 @@ export const metadata: Metadata = {
 export default async function ForChurchesPage({ searchParams }: { searchParams: Promise<{ church?: string }> }) {
   const annual = annualPlanAvailable();
   const { church } = await searchParams;
+  const actor = await getActor();
+  const owned = actor.kind === "user" ? actor.memberships.filter((m) => m.role === "CHURCH_OWNER") : [];
+  // Checkout lives in the church dashboard, so send each visitor to their own next step.
+  const claimHref = church ? `/claim?church=${encodeURIComponent(church)}` : "/claim";
+  const manages = actor.kind === "user" && actor.memberships.length > 0;
+  const upgrade =
+    owned.length === 1
+      ? { href: `/dashboard/churches/${owned[0].churchSlug}/billing`, label: "Upgrade my church" }
+      : manages
+        ? { href: "/dashboard", label: "Choose a church to upgrade" }
+        : { href: "/login", label: "Sign in to upgrade" };
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
       <SectionHeading
         as="h1"
         eyebrow="For church leaders"
         title="Keep your listing accurate, and help visitors find you"
-        description="Every congregation in Champaign County is listed free. Church leaders can request access to manage their listing at no cost, and optionally add the Enhanced Church Profile."
+        description="Every congregation in Champaign County is listed free. Claim yours to update it yourself at no cost. Add the Enhanced Church Profile only if you want the extra tools."
       />
+
+      <div className="mt-10">
+        <h2 className="mb-4 font-display text-3xl">How it works</h2>
+        <ClaimSteps />
+      </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <Card className="p-6 sm:p-8">
@@ -37,8 +55,8 @@ export default async function ForChurchesPage({ searchParams }: { searchParams: 
               </li>
             ))}
           </ul>
-          <Link href={church ? `/claim?church=${church}` : "/claim"} className="mt-8 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
-            Request to manage your listing
+          <Link href={manages ? "/dashboard" : claimHref} className="mt-8 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
+            {manages ? "Update my church" : "Claim your church"}
           </Link>
         </Card>
 
@@ -69,16 +87,19 @@ export default async function ForChurchesPage({ searchParams }: { searchParams: 
             free listing is never removed if you cancel. See the <Link href="/terms" className="underline">subscription terms</Link>.
           </p>
           <p className="mt-3 text-sm leading-6 text-stone-600">
-            Subscribing is available after your request to manage the listing is approved. Only the listing’s owner can start or change billing.
+            Claim your church first; once you are approved, you can upgrade from your dashboard. Only the listing’s owner can start or change billing.
           </p>
+          <Link href={upgrade.href} className="mt-6 inline-flex min-h-[44px] items-center rounded-full border border-brand-900 bg-white px-5 text-sm font-semibold text-brand-900 hover:bg-brand-50 focus-ring">
+            {upgrade.label}
+          </Link>
         </Card>
       </div>
 
       <Card className="mt-10 p-6 sm:p-8">
-        <h2 className="font-display text-3xl">How managing a listing works</h2>
+        <h2 className="font-display text-3xl">What to expect</h2>
         <ol className="mt-4 list-decimal space-y-2 pl-5 text-sm leading-6 text-stone-700">
-          <li>Find your church and choose “Manage this listing”, or use the claim form.</li>
-          <li>A reviewer confirms you are authorized, for example through an email on the church’s own domain or a call to the church’s public number.</li>
+          <li>Find your church and choose “Claim this church”, or use the claim form.</li>
+          <li>Within 1 to 2 business days, a person confirms you are with the church, for example through an email on the church’s own domain or a call to the church’s public number.</li>
           <li>Once approved, sign in with your email. We send a one-time link; there is no password.</li>
           <li>Update service times, add “Plan your first visit” details, invite other staff as editors, and see activity counts.</li>
         </ol>

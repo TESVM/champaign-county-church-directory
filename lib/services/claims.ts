@@ -6,7 +6,9 @@ import { emailMatchesWebsite, normalizeEmail } from "@/lib/security";
 import { audit } from "@/lib/services/audit";
 import { notifyPerson, notifyStaff } from "@/lib/services/email";
 import { rateLimit } from "@/lib/services/rate-limit";
-import { siteUrl } from "@/lib/site";
+import { ENHANCED_PRICE_DOLLARS } from "@/lib/plans";
+import { SITE_NAME, siteUrl } from "@/lib/site";
+import { formatChicago } from "@/lib/time/chicago";
 import { LinkError, normalizePhone } from "@/lib/validation/links";
 
 // ---------------------------------------------------------------------------
@@ -112,9 +114,21 @@ export async function submitClaim(input: Record<string, unknown>, clientKey: str
     email,
     `We received your request to manage ${church.name}`,
     [
-      `Thank you. We received your request to manage the ${church.name} listing.`,
-      "A directory reviewer will verify it, usually within a few business days, and email you the result.",
-      "If we need more information we will email this address."
+      `Hello ${data.contactName},`,
+      "",
+      `Thank you for asking to manage the ${church.name} listing on ${SITE_NAME}. We received your request on ${formatChicago(new Date(), { month: "long", day: "numeric", year: "numeric" })}.`,
+      "",
+      "What happens next:",
+      "",
+      "- A member of our team will review your request and get back to you within 1 to 2 business days.",
+      `- To protect every church's listing, we confirm that you are connected to ${church.name} before giving you access. We may call the church's public phone number or ask you for one more detail.`,
+      "- Once approved, you will get an email with a link to sign in and update your listing: service times, photos, events and community programs.",
+      "",
+      "If you have a question in the meantime, reply to this email.",
+      "",
+      "Grace and peace,",
+      `The ${SITE_NAME} team`,
+      siteUrl()
     ].join("\n")
   );
 
@@ -204,10 +218,17 @@ export async function reviewClaim(actor: Actor, input: Record<string, unknown>) 
       claim.applicantEmail,
       `You can now manage ${church}`,
       [
-        `Your request to manage ${church} in the Champaign County Church Directory was approved.`,
+        `Good news: your claim for ${church} on ${SITE_NAME} was approved. You can now update the listing yourself, for free.`,
         "",
-        `Sign in with this email address at ${siteUrl()}/login — we will email you a one-time sign-in link.`,
-        "From your dashboard you can update the listing, add visitor information, invite editors, and see activity counts."
+        "To get started:",
+        "",
+        `1. Sign in with this email address: ${siteUrl()}/login?next=${encodeURIComponent(`/dashboard/churches/${claim.church.slug}`)}`,
+        "2. Open the one-time link we email you. There is no password.",
+        "3. Check your service times, contact details, and pastor, then save to confirm the listing.",
+        "",
+        "You can also add first-visit details and a photo, list a food pantry or community meal, and invite a colleague to help.",
+        "",
+        `Optional: the Enhanced Church Profile ($${ENHANCED_PRICE_DOLLARS} a month) adds events on the county calendar, a livestream button, social media links, and more. You can upgrade from Plan & billing after you sign in. Your free listing stays free either way.`
       ].join("\n")
     );
   } else if (decision === "MORE_INFO") {
