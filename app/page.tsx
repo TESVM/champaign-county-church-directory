@@ -211,6 +211,9 @@ export default async function HomePage() {
               <Link href="/login">Church sign in</Link>
             </Button>
             <Button asChild variant="ghost">
+              <Link href="/church-resources">See the steps with pictures</Link>
+            </Button>
+            <Button asChild variant="ghost">
               <Link href="/for-churches">Compare free and Enhanced</Link>
             </Button>
           </div>
