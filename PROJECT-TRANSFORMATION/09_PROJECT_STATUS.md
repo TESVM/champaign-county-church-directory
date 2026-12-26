@@ -181,9 +181,9 @@ Still without service times (9): exceed-church-rantoul, first-baptist-church-urb
 - Not changed: every claim is still approved by a person; what is free or paid; prices; billing code; database.
 - Local check as a church owner: claim, approval, sign-in, contact email update and public result all worked. Stripe checkout was not exercised.
 
-## Resources tab: picture guide to claiming — 2026-12-26
+## How to Claim tab: picture guide to claiming — 2026-12-26
 
-- New public page `/church-resources`, labelled "Resources" in the menu (`/resources` was already Community Help). Six steps, each with a real screen and numbered markers, then common questions.
+- New public page `/church-resources`, labelled "How to Claim" in the menu (owner's choice) (`/resources` was already Community Help). Six steps, each with a real screen and numbered markers, then common questions.
 - Linked from the menu, footer, home page church band and claim page; added to the sitemap.
 - Pictures are in `public/guide/`. They were taken from a local copy with example details (you@yourchurch.org), using Sheriff Temple's public listing. Retake them when the claim form, sign-in page or church dashboard changes.
 - No database, billing or permission changes.
