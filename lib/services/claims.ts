@@ -6,6 +6,7 @@ import { emailMatchesWebsite, normalizeEmail } from "@/lib/security";
 import { audit } from "@/lib/services/audit";
 import { notifyPerson, notifyStaff } from "@/lib/services/email";
 import { rateLimit } from "@/lib/services/rate-limit";
+import { ENHANCED_PRICE_DOLLARS } from "@/lib/plans";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { formatChicago } from "@/lib/time/chicago";
 import { LinkError, normalizePhone } from "@/lib/validation/links";
@@ -217,10 +218,17 @@ export async function reviewClaim(actor: Actor, input: Record<string, unknown>) 
       claim.applicantEmail,
       `You can now manage ${church}`,
       [
-        `Your request to manage ${church} in the Champaign County Church Directory was approved.`,
+        `Good news: your claim for ${church} on ${SITE_NAME} was approved. You can now update the listing yourself, for free.`,
         "",
-        `Sign in with this email address at ${siteUrl()}/login — we will email you a one-time sign-in link.`,
-        "From your dashboard you can update the listing, add visitor information, invite editors, and see activity counts."
+        "To get started:",
+        "",
+        `1. Sign in with this email address: ${siteUrl()}/login?next=${encodeURIComponent(`/dashboard/churches/${claim.church.slug}`)}`,
+        "2. Open the one-time link we email you. There is no password.",
+        "3. Check your service times, contact details, and pastor, then save to confirm the listing.",
+        "",
+        "You can also add first-visit details and a photo, list a food pantry or community meal, and invite a colleague to help.",
+        "",
+        `Optional: the Enhanced Church Profile ($${ENHANCED_PRICE_DOLLARS} a month) adds events on the county calendar, a livestream button, social media links, and more. You can upgrade from Plan & billing after you sign in. Your free listing stays free either way.`
       ].join("\n")
     );
   } else if (decision === "MORE_INFO") {

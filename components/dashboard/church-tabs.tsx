@@ -10,7 +10,7 @@ const TABS = [
   ["/collaborate", "Collaborate"],
   ["/resources", "Community help"],
   ["/team", "Team"],
-  ["/billing", "Billing"],
+  ["/billing", "Plan & billing"],
   ["/share", "Share & QR"]
 ] as const;
 

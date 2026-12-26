@@ -172,3 +172,11 @@ Still without service times (9): exceed-church-rantoul, first-baptist-church-urb
 - Test: the claimant's email body is checked for the new wording. 123 unit / 84 integration tests pass.
 - Same day, the owner reported an admin event ("choir rehearsal") being rejected; cause not yet known (no error text available). The form lists each problem field in a red box above the button.
 
+## Claim, update, upgrade journey — 2026-12-26
+
+- Prompt: a church emailed its corrections instead of claiming its listing. Owner wants churches to claim, sign in, update their free listing, and upgrade if they choose.
+- Public: "Is this your church?" box near the top of every unclaimed profile (claim, or just send a correction); "Claim your church" in the menu, footer, home page and sign-in page; the same three steps (`components/directory/claim-steps.tsx`) on the home, claim and plans pages.
+- After sign-in: the overview opens with the next unfinished step and one-tap free updates. The locked "Live now" card is gone for free churches; one optional Enhanced card with the price sits at the bottom. "Billing" is now "Plan & billing". The plans page sends each visitor to their own next step (claim, sign in, or their billing page).
+- Approval email: links straight to the church's dashboard, lists first steps, and mentions Enhanced as optional.
+- Not changed: every claim is still approved by a person; what is free or paid; prices; billing code; database.
+- Local check as a church owner: claim, approval, sign-in, contact email update and public result all worked. Stripe checkout was not exercised.

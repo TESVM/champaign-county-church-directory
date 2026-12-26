@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, MapPinned, Music2, Search, ShieldCheck, Smartphone } from "lucide-react";
 import { HeroSearch } from "@/components/directory/hero-search";
 import { CityCard } from "@/components/directory/city-card";
+import { ClaimSteps } from "@/components/directory/claim-steps";
 import { ChurchOfTheWeek } from "@/components/directory/church-of-the-week";
 import { FeaturedChurches } from "@/components/directory/featured-churches";
 import { PinnedChurchSpotlight } from "@/components/directory/pinned-church-spotlight";
@@ -189,6 +190,29 @@ export default async function HomePage() {
                 )}
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="church-leaders-heading" className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="rounded-[36px] border border-brand-100 bg-brand-50 p-6 sm:p-8">
+          <h2 id="church-leaders-heading" className="font-display text-3xl text-ink">Is your church listed here? Claim it free.</h2>
+          <p className="mt-3 max-w-2xl text-sm leading-7 text-stone-700">
+            Your church knows its own details best. Claim your listing, sign in, and keep it right for the people looking for you.
+          </p>
+          <div className="mt-6">
+            <ClaimSteps />
+          </div>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button asChild>
+              <Link href="/claim">Claim your church</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/login">Church sign in</Link>
+            </Button>
+            <Button asChild variant="ghost">
+              <Link href="/for-churches">Compare free and Enhanced</Link>
+            </Button>
           </div>
         </div>
       </section>

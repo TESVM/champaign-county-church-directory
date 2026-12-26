@@ -25,7 +25,7 @@ export default async function EventsDashboardPage({ params }: { params: Promise<
         <Card className="mt-6 p-6">
           <h2 className="font-display text-2xl">Events are part of the Enhanced Church Profile</h2>
           <p className="mt-2 text-sm text-stone-700">Enhanced churches can post events to their listing and the county calendar, with calendar downloads for visitors.</p>
-          {canManage ? <Link href={`/dashboard/churches/${slug}/billing`} className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white">See billing</Link> : <p className="mt-3 text-sm text-stone-600">Ask your listing’s owner about upgrading.</p>}
+          {canManage ? <Link href={`/dashboard/churches/${slug}/billing`} className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white">Upgrade to post events</Link> : <p className="mt-3 text-sm text-stone-600">Ask your listing’s owner about upgrading.</p>}
         </Card>
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">

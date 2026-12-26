@@ -60,6 +60,9 @@ describe("claim → approval → leader editing", () => {
     await reviewClaim(reviewer, { claimId: claim.id, decision: "APPROVED" });
     expect((await prisma.church.findUniqueOrThrow({ where: { id: church.id } })).claimed).toBe(true);
     expect(await prisma.outboundEmail.count({ where: { to: "pat@gracetest.org", subject: { contains: "You can now manage" } } })).toBe(1);
+    const approved = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "pat@gracetest.org", subject: { contains: "You can now manage" } } });
+    expect(approved.body).toContain(`/login?next=${encodeURIComponent(`/dashboard/churches/${church.slug}`)}`);
+    expect(approved.body).toContain("for free");
 
     const owner = await actorFor("pat@gracetest.org");
     expect(owner.memberships).toEqual([expect.objectContaining({ churchId: church.id, role: "CHURCH_OWNER" })]);

@@ -227,6 +227,20 @@ export default async function ChurchProfilePage({ params }: { params: Promise<{ 
           <p className="mt-3 text-sm leading-6 text-stone-600">
             {verificationText} Last updated {formatDate(church.lastUpdatedAt)}.
           </p>
+          {!church.claimed && !closed ? (
+            <div className="mt-4 rounded-2xl border border-brand-300 bg-brand-50 p-4">
+              <p className="font-semibold text-ink">Is this your church?</p>
+              <p className="mt-1 text-sm leading-6 text-stone-700">Claim this listing to update service times, contact details, and more yourself. It is free.</p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Link href={`/claim?church=${church.slug}`} className="inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
+                  Claim this church
+                </Link>
+                <a href="#report-form" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-brand-900 underline underline-offset-4 focus-ring">
+                  Just send a correction
+                </a>
+              </div>
+            </div>
+          ) : null}
           <div className="mt-4 flex flex-wrap gap-2">
             {church.denomination ? <p className="inline-flex rounded-full bg-brand-50 px-3 py-1 text-sm font-semibold text-brand-900">{church.denomination}</p> : null}
             {church.featured ? (
@@ -619,12 +633,12 @@ export default async function ChurchProfilePage({ params }: { params: Promise<{ 
 
           {!church.claimed ? (
             <Card className="border-brand-100 bg-brand-50/60 p-6">
-              <h2 className="font-display text-2xl">Part of this church’s leadership?</h2>
+              <h2 className="font-display text-2xl">Do you help lead this church?</h2>
               <p className="mt-2 text-sm leading-6 text-stone-700">
-                Request access to keep this listing current, add visitor information, and see how many people view it. The basic listing is free.
+                Claim this listing to keep it current, add visitor information, and see how many people view it. Claiming and updating are free.
               </p>
               <Link href={`/claim?church=${church.slug}`} className="mt-4 inline-flex min-h-[44px] items-center rounded-full bg-brand-900 px-5 text-sm font-semibold text-white hover:bg-brand-700 focus-ring">
-                Manage this listing
+                Claim this church
               </Link>
             </Card>
           ) : null}
@@ -635,7 +649,8 @@ export default async function ChurchProfilePage({ params }: { params: Promise<{ 
               <p className="mt-2 text-sm text-stone-600">
                 No account needed. Reports go to the directory team{church.claimed ? " and the church’s listing managers" : ""}.
               </p>
-              <div className="mt-4">
+              {/* Linking to an id inside <details> opens it. */}
+              <div className="mt-4 scroll-mt-28" id="report-form">
                 <CorrectionForm churchSlug={church.slug} churchName={church.name} />
               </div>
             </details>

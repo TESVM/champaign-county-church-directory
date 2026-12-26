@@ -156,7 +156,7 @@ export async function requestSignInAction(_: FormState, formData: FormData) {
   return run("signin", async () => {
     const next = safeReturnPath(str(formData, "next"), "/dashboard");
     const { email } = await requestSignInLink(str(formData, "email"), await clientKey(), next);
-    return `If ${email} belongs to a church manager or directory staff account, a sign-in link is on its way. It expires in 15 minutes. No account yet? Request to manage your church’s listing first.`;
+    return `If ${email} belongs to a church manager or directory staff account, a sign-in link is on its way. It expires in 15 minutes. No email after a few minutes? Your church may not be claimed yet, or your claim may still be under review.`;
   });
 }
 

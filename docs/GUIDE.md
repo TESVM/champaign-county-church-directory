@@ -2,7 +2,7 @@
 
 ## Church leaders
 
-**Get access.** Find your church and choose “Manage this listing” (or go to
+**Get access.** Find your church and choose “Claim this church” (or go to
 `/claim`). Use an email on your church’s own domain if you have one; otherwise
 explain how we can confirm you (for example, call the church’s public number and
 ask for you). You will get an email when a reviewer decides. Access is free.
