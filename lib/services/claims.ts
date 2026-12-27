@@ -4,9 +4,11 @@ import { db } from "@/lib/db";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { emailMatchesWebsite, normalizeEmail } from "@/lib/security";
 import { audit } from "@/lib/services/audit";
+import { annualPlanAvailable } from "@/lib/services/billing";
+import { claimApprovedEmail, claimDeclinedEmail, claimMoreInfoEmail } from "@/lib/services/claim-emails";
 import { notifyPerson, notifyStaff } from "@/lib/services/email";
+import { computeEntitlement } from "@/lib/services/entitlements";
 import { rateLimit } from "@/lib/services/rate-limit";
-import { ENHANCED_PRICE_DOLLARS } from "@/lib/plans";
 import { SITE_NAME, siteUrl } from "@/lib/site";
 import { formatChicago } from "@/lib/time/chicago";
 import { LinkError, normalizePhone } from "@/lib/validation/links";
@@ -127,8 +129,7 @@ export async function submitClaim(input: Record<string, unknown>, clientKey: str
       "If you have a question in the meantime, reply to this email.",
       "",
       "Grace and peace,",
-      `The ${SITE_NAME} team`,
-      siteUrl()
+      "Staff at ChampaignCountyChurches.com"
     ].join("\n")
   );
 
@@ -164,7 +165,7 @@ export async function reviewClaim(actor: Actor, input: Record<string, unknown>) 
   }
 
   const prisma = await db();
-  const claim = await prisma.claimRequest.findUnique({ where: { id: claimId }, include: { church: true } });
+  const claim = await prisma.claimRequest.findUnique({ where: { id: claimId }, include: { church: { include: { subscription: true } } } });
   if (!claim) throw new NotFoundError("That claim request no longer exists.");
   if (claim.status === "APPROVED" || claim.status === "DENIED") {
     throw new ValidationError("This request has already been decided.");
@@ -212,44 +213,18 @@ export async function reviewClaim(actor: Actor, input: Record<string, unknown>) 
     );
   }, { timeout: 20_000, maxWait: 10_000 });
 
-  const church = claim.church.name;
-  if (decision === "APPROVED") {
-    await notifyPerson(
-      claim.applicantEmail,
-      `You can now manage ${church}`,
-      [
-        `Good news: your claim for ${church} on ${SITE_NAME} was approved. You can now update the listing yourself, for free.`,
-        "",
-        "To get started:",
-        "",
-        `1. Sign in with this email address: ${siteUrl()}/login?next=${encodeURIComponent(`/dashboard/churches/${claim.church.slug}`)}`,
-        "2. Open the one-time link we email you. There is no password.",
-        "3. Check your service times, contact details, and pastor, then save to confirm the listing.",
-        "",
-        "You can also add first-visit details and a photo, list a food pantry or community meal, and invite a colleague to help.",
-        "",
-        `Optional: the Enhanced Church Profile ($${ENHANCED_PRICE_DOLLARS} a month) adds events on the county calendar, a livestream button, social media links, and more. You can upgrade from Plan & billing after you sign in. Your free listing stays free either way.`
-      ].join("\n")
-    );
-  } else if (decision === "MORE_INFO") {
-    await notifyPerson(
-      claim.applicantEmail,
-      `More information needed for ${church}`,
-      [
-        `A reviewer needs a little more information before approving your request to manage ${church}:`,
-        "",
-        reviewerNote!,
-        "",
-        `Reply by submitting the claim form again at ${siteUrl()}/claim?church=${claim.church.slug} with the same email address. Your request stays open.`
-      ].join("\n")
-    );
-  } else {
-    await notifyPerson(
-      claim.applicantEmail,
-      `About your request to manage ${church}`,
-      [`We were not able to approve your request to manage ${church}.`, "", reviewerNote!, "", `Questions? ${siteUrl()}/contact`].join("\n")
-    );
-  }
+  const details = { applicantName: claim.applicantName, churchName: claim.church.name, churchSlug: claim.church.slug };
+  const message =
+    decision === "APPROVED"
+      ? claimApprovedEmail({
+          ...details,
+          enhanced: computeEntitlement({ complimentaryPremiumUntil: claim.church.complimentaryPremiumUntil, subscription: claim.church.subscription }).active,
+          annualPlan: annualPlanAvailable()
+        })
+      : decision === "MORE_INFO"
+        ? claimMoreInfoEmail({ ...details, note: reviewerNote! })
+        : claimDeclinedEmail({ ...details, note: reviewerNote! });
+  await notifyPerson(claim.applicantEmail, message.subject, message.text);
 }
 
 // ---------------------------------------------------------------------------

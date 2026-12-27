@@ -187,3 +187,20 @@ Still without service times (9): exceed-church-rantoul, first-baptist-church-urb
 - Linked from the menu, footer, home page church band and claim page; added to the sitemap.
 - Pictures are in `public/guide/`. They were taken from a local copy with example details (you@yourchurch.org), using Sheriff Temple's public listing. Retake them when the claim form, sign-in page or church dashboard changes.
 - No database, billing or permission changes.
+
+## Claim decision emails — 2026-12-26
+
+- Owner asked for warm, professional messages behind the three claim buttons. Wording is in `lib/services/claim-emails.ts`.
+- Approve: welcome and first steps. Free churches also get the Enhanced features, benefits and price; churches already on Enhanced (paid or complimentary) get tips for using it and no upgrade offer. The yearly price appears only when yearly billing is set up.
+- Ask for more information and Decline: the reviewer's note is placed inside the message, so it should be written in complete sentences.
+- Claim emails, including the "we received your request" one, are signed "Staff at ChampaignCountyChurches.com".
+- No database, billing or permission changes.
+
+## Stripe switched to live — 2026-12-26
+
+- Live webhook, customer portal (card updates, invoices, cancel at period end; pausing off), secret key, webhook secret and both live prices are set, and production was redeployed. The owner entered both secrets.
+- Checked: monthly ($29) and yearly ($319) checkout open in live mode for Sheriff Temple.
+- Proven with a real $29 monthly payment by the owner: 4 of 4 webhook deliveries succeeded, the plan switched to Active, the portal opened, and immediate cancellation returned the church to its complimentary plan.
+- Not tested: a yearly payment, and a refund.
+- After an immediate cancellation the billing page still shows "Ends" as the old period end, not the cancellation date (cosmetic).
+- The hidden "Stripe Test Church (delete me)" stores a sandbox customer id, so it cannot be used for live checkout or the portal.
