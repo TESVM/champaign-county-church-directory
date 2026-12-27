@@ -62,7 +62,11 @@ describe("claim → approval → leader editing", () => {
     expect(await prisma.outboundEmail.count({ where: { to: "pat@gracetest.org", subject: { contains: "You can now manage" } } })).toBe(1);
     const approved = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "pat@gracetest.org", subject: { contains: "You can now manage" } } });
     expect(approved.body).toContain(`/login?next=${encodeURIComponent(`/dashboard/churches/${church.slug}`)}`);
-    expect(approved.body).toContain("for free");
+    expect(approved.subject).toContain("Welcome!");
+    expect(approved.body).toContain("Dear Pat Pastor,");
+    expect(approved.body).toContain("Your page is free and stays free");
+    expect(approved.body).toContain("$29 a month");
+    expect(approved.body).toContain("Staff at ChampaignCountyChurches.com");
 
     const owner = await actorFor("pat@gracetest.org");
     expect(owner.memberships).toEqual([expect.objectContaining({ churchId: church.id, role: "CHURCH_OWNER" })]);
@@ -91,6 +95,21 @@ describe("claim → approval → leader editing", () => {
     expect(await prisma.auditLog.count({ where: { action: "church.profile_updated", churchId: church.id } })).toBe(2);
   });
 
+  it("welcomes a church that already has the Enhanced profile without asking it to upgrade", async () => {
+    const church = await makeChurch();
+    const prisma = await db();
+    await prisma.church.update({ where: { id: church.id }, data: { complimentaryPremiumUntil: new Date(Date.now() + 30 * 86400000) } });
+    const { id } = await submitClaim(
+      { churchSlug: church.slug, contactName: "Lee", contactEmail: "lee@church.test", role: "Pastor", verificationMethod: "MANUAL_REVIEW", evidence: "Listed on our website." },
+      "client-enhanced"
+    );
+    await reviewClaim(await actorFor("reviewer@test.invalid", "REVIEWER"), { claimId: id, decision: "APPROVED" });
+    const welcome = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "lee@church.test", subject: { startsWith: "Welcome!" } } });
+    expect(welcome.body).toContain("ALREADY ON");
+    expect(welcome.body).not.toContain("a month");
+    expect(welcome.body).not.toContain("/billing");
+  });
+
   it("requires a note to decline or ask for more information, and cannot decide twice", async () => {
     const church = await makeChurch();
     const { id } = await submitClaim(
@@ -99,10 +118,17 @@ describe("claim → approval → leader editing", () => {
     );
     const reviewer = await actorFor("reviewer@test.invalid", "REVIEWER");
     await expect(reviewClaim(reviewer, { claimId: id, decision: "DENIED" })).rejects.toBeInstanceOf(ValidationError);
-    await reviewClaim(reviewer, { claimId: id, decision: "MORE_INFO", reviewerNote: "Please have the pastor email us." });
-    await reviewClaim(reviewer, { claimId: id, decision: "DENIED", reviewerNote: "Could not confirm." });
-    await expect(reviewClaim(reviewer, { claimId: id, decision: "APPROVED" })).rejects.toBeInstanceOf(ValidationError);
     const prisma = await db();
+    await reviewClaim(reviewer, { claimId: id, decision: "MORE_INFO", reviewerNote: "Please have the pastor email us." });
+    const question = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "sam@gmail.test", subject: { startsWith: "One more step" } } });
+    expect(question.body).toContain("Dear Sam,");
+    expect(question.body).toContain("Please have the pastor email us.");
+    expect(question.body).toContain(`/claim?church=${church.slug}`);
+    await reviewClaim(reviewer, { claimId: id, decision: "DENIED", reviewerNote: "Could not confirm." });
+    const declined = await prisma.outboundEmail.findFirstOrThrow({ where: { to: "sam@gmail.test", subject: { startsWith: "About your request" } } });
+    expect(declined.body).toContain("Could not confirm.");
+    expect(declined.body).not.toContain("a month");
+    await expect(reviewClaim(reviewer, { claimId: id, decision: "APPROVED" })).rejects.toBeInstanceOf(ValidationError);
     expect(await prisma.churchMembership.count()).toBe(0);
   });
 

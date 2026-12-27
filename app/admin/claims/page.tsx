@@ -47,7 +47,7 @@ export default async function ClaimsPage({ searchParams }: { searchParams: Promi
             <div className="mt-4">
               <ActionForm action={reviewClaimAction}>
                 <input type="hidden" name="claimId" value={claim.id} />
-                <TextAreaField name="reviewerNote" label="Note to the applicant (required to decline or ask for more)" rows={2} />
+                <TextAreaField name="reviewerNote" label="Note to the applicant (required to decline or ask for more)" hint="Write complete sentences. Your words are placed inside a kind, ready-made email that greets them by name. Approving sends a welcome email instead, without this note." rows={3} />
                 <div className="flex flex-wrap gap-2">
                   <SubmitButton name="decision" value="APPROVED" pendingLabel="Working…">Approve as owner</SubmitButton>
                   <SubmitButton name="decision" value="MORE_INFO" variant="secondary" pendingLabel="Working…">Ask for more information</SubmitButton>
